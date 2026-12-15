@@ -155,6 +155,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 120, alignItems: 'flex-start', paddingTop: '10vh' }}>
       <div 
         className="modal-content" 
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command Palette"
         onClick={e => e.stopPropagation()}
         style={{ maxWidth: '600px', borderRadius: 'var(--radius-lg)' }}
       >
@@ -188,7 +191,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
           </span>
         </div>
 
-        <div ref={listRef} style={{ maxHeight: '360px', overflowY: 'auto', padding: '0.5rem' }}>
+        <div ref={listRef} role="listbox" aria-label="Search results" style={{ maxHeight: '360px', overflowY: 'auto', padding: '0.5rem' }}>
           {filteredItems.length === 0 ? (
             <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: 'var(--font-size-sm)' }}>
               No matches found for "{query}".
@@ -199,6 +202,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
               return (
                 <div
                   key={item.id}
+                  role="option"
+                  aria-selected={isSelected}
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   style={{

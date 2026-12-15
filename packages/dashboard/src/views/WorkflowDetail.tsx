@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../api';
 import { formatDistanceToNow } from 'date-fns';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
-import { Button, Badge, EmptyState, type BadgeVariant } from '../components/ui';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button, Badge, EmptyState, LoadingState, Modal, type BadgeVariant } from '../components/ui';
 
 export const WorkflowDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,16 +24,6 @@ export const WorkflowDetail = () => {
   });
 
   const wfRuns = (runsResponse?.data || []).filter((r: any) => r.workflow_id === id);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showModal) {
-        setShowModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showModal]);
 
   const startRunMutation = useMutation({
     mutationFn: () => {
@@ -70,9 +60,7 @@ export const WorkflowDetail = () => {
   if (wfLoading || !wf) {
     return (
       <div className="page-container">
-        <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Loading workflow definition...
-        </div>
+        <LoadingState message="Loading workflow definition..." />
       </div>
     );
   }
@@ -172,8 +160,10 @@ export const WorkflowDetail = () => {
                           : '—'}
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <Link to={`/runs/${run.id}`} className="btn btn-sm btn-ghost" style={{ gap: '0.25rem' }}>
-                          Inspect <ArrowRight size={12} className="link-arrow" />
+                        <Link to={`/runs/${run.id}`}>
+                          <Button variant="ghost" size="sm" iconRight={<ArrowRight size={12} className="link-arrow" />}>
+                            Inspect
+                          </Button>
                         </Link>
                       </td>
                     </tr>
@@ -186,52 +176,45 @@ export const WorkflowDetail = () => {
       </div>
 
       {/* Start Run Modal */}
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <span>Start Execution: {wf.name}</span>
-              <button 
-                className="btn btn-sm btn-ghost" 
-                onClick={() => setShowModal(false)}
-                aria-label="Close dialog"
-                style={{ padding: '0.25rem' }}
-              >
-                <X size={16} />
-              </button>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={`Start Execution: ${wf.name}`}
+        closeDisabled={startRunMutation.isPending}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowModal(false)} disabled={startRunMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => startRunMutation.mutate()}
+              isLoading={startRunMutation.isPending}
+            >
+              Submit Run
+            </Button>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {errorMsg && (
+            <div role="alert" style={{ padding: '0.625rem', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--status-error-border)', borderRadius: 'var(--radius-sm)', color: 'var(--status-error)', fontSize: 'var(--font-size-xs)' }}>
+              {errorMsg}
             </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {errorMsg && (
-                <div style={{ padding: '0.625rem', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--status-error-border)', borderRadius: 'var(--radius-sm)', color: 'var(--status-error)', fontSize: 'var(--font-size-xs)' }}>
-                  {errorMsg}
-                </div>
-              )}
-              <div>
-                <label>Input Arguments (JSON format)</label>
-                <textarea 
-                  value={inputJson} 
-                  onChange={e => setInputJson(e.target.value)} 
-                  rows={6}
-                  className="font-mono"
-                  style={{ fontSize: '12px' }}
-                />
-              </div>
-            </div>
-            <div className="modal-footer">
-              <Button variant="secondary" onClick={() => setShowModal(false)}>
-                Cancel
-              </Button>
-              <Button 
-                variant="primary" 
-                onClick={() => startRunMutation.mutate()} 
-                isLoading={startRunMutation.isPending}
-              >
-                Submit Run
-              </Button>
-            </div>
+          )}
+          <div>
+            <label htmlFor="wf-input-json">Input Arguments (JSON format)</label>
+            <textarea
+              id="wf-input-json"
+              value={inputJson}
+              onChange={e => setInputJson(e.target.value)}
+              rows={6}
+              className="font-mono"
+              style={{ fontSize: '12px' }}
+            />
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

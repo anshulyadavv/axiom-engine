@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { 
-  Search, 
-  Moon, 
-  Sun, 
-  Menu
+import {
+  Menu,
+  Moon,
+  Search,
+  Sun,
 } from 'lucide-react';
+import {
+  BookBookmark,
+  Fingerprint,
+  FlowArrow,
+  Gauge,
+  HardDrives,
+  Pulse,
+  SlidersHorizontal,
+  TerminalWindow,
+} from '@phosphor-icons/react';
 
 // Views
 import { Overview } from './views/Overview';
@@ -22,6 +32,20 @@ import { Docs } from './views/Docs';
 import { AuthModal } from './components/AuthModal';
 import { CommandPalette } from './components/CommandPalette';
 import { Badge } from './components/ui/Badge';
+import { Button } from './components/ui/Button';
+import SmoothSidebar, {
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from './components/smoothui/sidebar';
+import Switch from './components/smoothui/switch';
+import FaviconSearch, { type FaviconSearchResult } from './components/smoothui/favicon-search';
 import { api } from './api';
 
 const queryClient = new QueryClient({
@@ -36,106 +60,179 @@ const queryClient = new QueryClient({
   }
 });
 
-const HeaderSearch = ({ onOpenPalette }: { onOpenPalette: () => void }) => {
+const HeaderFaviconSearch = () => {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+
+  const { data: workflows = [] } = useQuery({
+    queryKey: ['workflows'],
+    queryFn: api.getWorkflows,
+  });
+
+  const { data: runsResponse } = useQuery({
+    queryKey: ['runs'],
+    queryFn: () => api.getRuns(undefined, 15),
+  });
+
+  const runs = runsResponse?.data || [];
+
+  const AXIOM_FAVICON =
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" fill="none"><path d="M14 2L3 24H8.5L15 11L19 19H14L11.5 24H21.5L17.5 16L14 2Z" fill="#2563EB"/></svg>'
+    );
+
+  const staticResults: FaviconSearchResult[] = [
+    { id: 'nav-overview', title: 'Overview', description: 'Runtime status & KPI strip', url: `${window.location.origin}/`, favicon: AXIOM_FAVICON },
+    { id: 'nav-workflows', title: 'Workflows', description: 'Definitions & version management', url: `${window.location.origin}/workflows`, favicon: AXIOM_FAVICON },
+    { id: 'nav-runs', title: 'Executions', description: 'Run histories & execution events', url: `${window.location.origin}/runs`, favicon: AXIOM_FAVICON },
+    { id: 'nav-workers', title: 'Workers', description: 'Registered nodes & heartbeat monitor', url: `${window.location.origin}/workers`, favicon: AXIOM_FAVICON },
+    { id: 'nav-devtools', title: 'Development Tools', description: 'Isolated test workload dispatchers', url: `${window.location.origin}/dev-tools`, favicon: AXIOM_FAVICON },
+    { id: 'nav-docs', title: 'Documentation', description: 'Architecture, getting started & diagnostics', url: `${window.location.origin}/docs`, favicon: AXIOM_FAVICON },
+    { id: 'nav-apikeys', title: 'API Keys', description: 'Scoped Bearer credentials', url: `${window.location.origin}/api-keys`, favicon: AXIOM_FAVICON },
+    { id: 'nav-settings', title: 'Settings', description: 'Connection endpoints & theme preferences', url: `${window.location.origin}/settings`, favicon: AXIOM_FAVICON },
+  ];
+
+  const workflowResults: FaviconSearchResult[] = workflows.map((wf: any) => ({
+    id: `wf-${wf.id}`,
+    title: wf.name,
+    description: `Workflow v${wf.version}${wf.description ? ` — ${wf.description}` : ''}`,
+    url: `${window.location.origin}/workflows/${wf.id}`,
+    favicon: AXIOM_FAVICON,
+  }));
+
+  const runResults: FaviconSearchResult[] = runs.slice(0, 8).map((run: any) => ({
+    id: `run-${run.id}`,
+    title: `${run.workflow_name || 'Execution'} (${run.status})`,
+    description: `Run ${run.id.slice(0, 12)}…`,
+    url: `${window.location.origin}/runs/${run.id}`,
+    favicon: AXIOM_FAVICON,
+  }));
+
+  const allResults = [...staticResults, ...workflowResults, ...runResults];
+  const filteredResults = query.trim()
+    ? allResults.filter((item) => {
+        const term = query.toLowerCase();
+        return (
+          item.title.toLowerCase().includes(term) ||
+          (item.description?.toLowerCase().includes(term) ?? false)
+        );
+      })
+    : allResults;
+
   return (
-    <div
-      className="search-container"
-      onClick={onOpenPalette}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpenPalette();
-        }
-      }}
-      aria-label="Open command palette"
-      style={{ cursor: 'pointer', userSelect: 'none' }}
-    >
-      <Search size={14} className="search-icon" />
-      <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)', flex: 1, padding: '0 0.25rem' }}>
-        Search...
-      </span>
-      <span className="search-shortcut">
-        Ctrl+K
-      </span>
+    <div className="hidden sm:block w-64">
+      <FaviconSearch
+        results={filteredResults}
+        value={query}
+        onValueChange={setQuery}
+        onSelect={(result) => {
+          const parsed = new URL(result.url);
+          navigate(parsed.pathname + parsed.hash);
+          setQuery('');
+        }}
+        hotkey="k"
+        showShortcut
+        maxResults={8}
+        groupLabel="Quick Jump"
+        emptyMessage="No matching pages, workflows, or runs"
+      />
     </div>
   );
 };
 
-const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+const AppSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const location = useLocation();
-  
+  const navigate = useNavigate();
+  const { collapsed } = useSidebar();
+
   const navItems = [
-    { name: 'Overview', path: '/' },
-    { name: 'Workflows', path: '/workflows' },
-    { name: 'Runs', path: '/runs' },
-    { name: 'Workers', path: '/workers' },
-    { name: 'Dev Tools', path: '/dev-tools', badge: 'Dev' },
-    { name: 'Documentation', path: '/docs' },
-    { name: 'API Keys', path: '/api-keys' },
-    { name: 'Settings', path: '/settings' },
+    { name: 'Overview', path: '/', icon: <Gauge size={16} weight="duotone" /> },
+    { name: 'Workflows', path: '/workflows', icon: <FlowArrow size={16} weight="duotone" /> },
+    { name: 'Runs', path: '/runs', icon: <Pulse size={16} weight="duotone" /> },
+    { name: 'Workers', path: '/workers', icon: <HardDrives size={16} weight="duotone" /> },
+    { name: 'Dev Tools', path: '/dev-tools', badge: 'Dev', icon: <TerminalWindow size={16} weight="duotone" /> },
+    { name: 'Documentation', path: '/docs', icon: <BookBookmark size={16} weight="duotone" /> },
+    { name: 'API Keys', path: '/api-keys', icon: <Fingerprint size={16} weight="duotone" /> },
+    { name: 'Settings', path: '/settings', icon: <SlidersHorizontal size={16} weight="duotone" /> },
   ];
 
   return (
     <>
       {isOpen && (
-        <div 
-          className="modal-overlay" 
-          style={{ zIndex: 35 }} 
-          onClick={onClose} 
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 35 }}
+          onClick={onClose}
         />
       )}
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="brand-title">
-            <span style={{ fontWeight: 600, fontSize: '15px', letterSpacing: '-0.01em' }}>Axiom Engine</span>
-          </div>
-        </div>
+      <SmoothSidebar className={`sidebar ${isOpen ? 'open' : ''}`}>
+        <SidebarHeader className={collapsed ? 'sidebar-header justify-center px-2' : 'sidebar-header'}>
+          {!collapsed && (
+            <Link to="/" className="brand-title" style={{ gap: '0.5rem', textDecoration: 'none' }} onClick={onClose}>
+              <svg width="20" height="20" viewBox="0 0 32 28" fill="none" aria-hidden="true">
+                <path d="M14 2L3 24H8.5L15 11L19 19H14L11.5 24H21.5L17.5 16L14 2Z" fill="var(--accent)" />
+                <path d="M16.5 16L21.5 26H26.5L29.5 20L24.5 20L22 23L19 16H16.5Z" fill="currentColor" />
+              </svg>
+              <span style={{ fontWeight: 600, fontSize: '15px', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
+                Axiom Engine
+              </span>
+            </Link>
+          )}
+          <SidebarTrigger className="hidden md:inline-flex" />
+        </SidebarHeader>
 
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path || 
-                             (item.path !== '/' && location.pathname.startsWith(item.path));
-            
-            return (
-              <Link 
-                key={item.name} 
-                to={item.path} 
-                className={`nav-item ${isActive ? 'active' : ''}`}
-                onClick={onClose}
-              >
-                <div className="nav-item-inner">
-                  <span>{item.name}</span>
-                </div>
-                {item.badge && (
-                  <Badge variant="neutral" withDot={false} style={{ fontSize: '10px', padding: '1px 5px' }}>
-                    {item.badge}
-                  </Badge>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+        <SidebarContent className="sidebar-nav">
+          <SidebarMenu>
+            {navItems.map((item) => {
+              const isActive =
+                location.pathname === item.path ||
+                (item.path !== '/' && location.pathname.startsWith(item.path));
 
-        <div className="sidebar-footer">
-          <div style={{ 
-            fontSize: '11px', 
-            color: 'var(--text-muted)', 
-            display: 'flex', 
-            alignItems: 'center', 
+              return (
+                <SidebarMenuItem key={item.name}>
+                  <SidebarMenuButton
+                    active={isActive}
+                    aria-label={item.name}
+                    icon={item.icon}
+                    onClick={() => {
+                      navigate(item.path);
+                      onClose();
+                    }}
+                  >
+                    <span className="flex flex-1 items-center justify-between gap-2">
+                      <span>{item.name}</span>
+                      {item.badge && (
+                        <Badge variant="neutral" withDot={false} style={{ fontSize: '10px', padding: '1px 5px' }}>
+                          {item.badge}
+                        </Badge>
+                      )}
+                    </span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </SidebarContent>
+
+        <SidebarFooter className="sidebar-footer">
+          <div style={{
+            fontSize: '11px',
+            color: 'var(--text-muted)',
+            display: 'flex',
+            alignItems: 'center',
             justifyContent: 'space-between',
             width: '100%',
           }}>
             <span>v2.0-alpha</span>
-            <a 
-              href="https://github.com/anshulyadavv/axiom-engine" 
-              target="_blank" 
+            <a
+              href="https://github.com/anshulyadavv/axiom-engine"
+              target="_blank"
               rel="noopener noreferrer"
-              style={{ 
-                color: 'var(--text-muted)', 
-                display: 'flex', 
-                alignItems: 'center', 
+              style={{
+                color: 'var(--text-muted)',
+                display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'center',
                 padding: '4px',
                 borderRadius: 'var(--radius-sm)',
@@ -151,16 +248,18 @@ const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
               </svg>
             </a>
           </div>
-        </div>
-      </aside>
+        </SidebarFooter>
+      </SmoothSidebar>
     </>
   );
 };
 
-const TopBar = ({ 
+const TopBar = ({
+  sidebarOpen,
   onToggleSidebar,
-  onOpenPalette 
-}: { 
+  onOpenPalette,
+}: {
+  sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onOpenPalette: () => void;
 }) => {
@@ -199,49 +298,66 @@ const TopBar = ({
     applyTheme(theme);
   }, [theme]);
 
+  const isDark =
+    theme === 'dark' ||
+    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
   return (
     <header className="top-bar">
       <div className="top-bar-left">
-        <button className="mobile-menu-btn" onClick={onToggleSidebar} aria-label="Toggle Navigation">
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          onClick={onToggleSidebar}
+          aria-label="Toggle Navigation"
+          aria-expanded={sidebarOpen}
+        >
           <Menu size={18} />
         </button>
         <span className="top-bar-title">{getPageTitle()}</span>
       </div>
 
       <div className="top-bar-right">
-        <HeaderSearch onOpenPalette={onOpenPalette} />
+        <HeaderFaviconSearch />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="sm:hidden"
+          onClick={onOpenPalette}
+          aria-label="Open search"
+          icon={<Search size={15} />}
+        />
 
         {user ? (
-          <button 
-            className="btn btn-secondary btn-md"
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => setAuthModalOpen(true)}
-            style={{ 
-              height: '32px',
-              padding: '0 0.625rem',
-              maxWidth: '180px' 
-            }}
+            style={{ maxWidth: '180px' }}
             title={`${user.email} (${user.role})`}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', minWidth: 0, overflow: 'hidden' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem', minWidth: 0, overflow: 'hidden' }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--font-size-xs)' }}>
                 {user.email.split('@')[0]}
               </span>
               <Badge variant="neutral" withDot={false} style={{ fontSize: '10px', padding: '0 4px', flexShrink: 0 }}>
                 {user.role}
               </Badge>
-            </div>
-          </button>
+            </span>
+          </Button>
         ) : null}
 
-        <button 
-          className="btn btn-ghost btn-md"
-          onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
-          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
-          style={{ width: '32px', height: '32px', padding: 0 }}
-          aria-label="Toggle theme"
-        >
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
+        <div className="flex items-center gap-1.5" title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}>
+          <Sun size={13} style={{ color: isDark ? 'var(--text-muted)' : 'var(--accent)' }} />
+          <Switch
+            aria-label="Toggle dark mode"
+            checked={isDark}
+            onCheckedChange={(checked) => applyTheme(checked ? 'dark' : 'light')}
+          />
+          <Moon size={13} style={{ color: isDark ? 'var(--accent)' : 'var(--text-muted)' }} />
+        </div>
       </div>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
@@ -255,40 +371,42 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setPaletteOpen(prev => !prev);
+      if (e.key === 'Escape' && sidebarOpen) {
+        setSidebarOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [sidebarOpen]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <div className="dashboard-layout">
-          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-          <div className="main-content">
-            <TopBar 
-              onToggleSidebar={() => setSidebarOpen(prev => !prev)} 
-              onOpenPalette={() => setPaletteOpen(true)}
-            />
-            <Routes>
-              <Route path="/" element={<Overview />} />
-              <Route path="/workflows" element={<WorkflowsList />} />
-              <Route path="/workflows/:id" element={<WorkflowDetail />} />
-              <Route path="/runs" element={<RunsList />} />
-              <Route path="/runs/:id" element={<RunDetail />} />
-              <Route path="/workers" element={<WorkersList />} />
-              <Route path="/dev-tools" element={<DevTools />} />
-              <Route path="/docs" element={<Docs />} />
-              <Route path="/api-keys" element={<ApiKeys />} />
-              <Route path="/settings" element={<Settings />} />
-            </Routes>
+        <SidebarProvider>
+          <div className="dashboard-layout">
+            <AppSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+            <div className="main-content">
+              <TopBar
+                sidebarOpen={sidebarOpen}
+                onToggleSidebar={() => setSidebarOpen(prev => !prev)}
+                onOpenPalette={() => setPaletteOpen(true)}
+              />
+              <Routes>
+                <Route path="/" element={<Overview />} />
+                <Route path="/workflows" element={<WorkflowsList />} />
+                <Route path="/workflows/:id" element={<WorkflowDetail />} />
+                <Route path="/runs" element={<RunsList />} />
+                <Route path="/runs/:id" element={<RunDetail />} />
+                <Route path="/workers" element={<WorkersList />} />
+                <Route path="/dev-tools" element={<DevTools />} />
+                <Route path="/docs" element={<Docs />} />
+                <Route path="/api-keys" element={<ApiKeys />} />
+                <Route path="/settings" element={<Settings />} />
+              </Routes>
+            </div>
+            <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} />
           </div>
-          <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} />
-        </div>
+        </SidebarProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PageHeader, Badge, Card } from '../components/ui';
+import { PageHeader, Badge, Card, Button } from '../components/ui';
 
 interface CodeSnippetProps {
   code: string;
@@ -29,22 +29,19 @@ const CodeSnippet: React.FC<CodeSnippetProps> = ({ code }) => {
       }}>
         <code>{code}</code>
       </pre>
-      <button
+      <Button
         onClick={handleCopy}
-        className="btn btn-ghost btn-sm"
+        variant="secondary"
+        size="sm"
         style={{
           position: 'absolute',
           top: '0.5rem',
           right: '0.5rem',
-          padding: '0.25rem 0.5rem',
-          fontSize: '11px',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-default)',
         }}
         title="Copy to clipboard"
       >
         {copied ? 'Copied' : 'Copy'}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -131,19 +128,9 @@ export const Docs: React.FC = () => {
         badge={<Badge variant="neutral" withDot={false}>v2.0-alpha</Badge>}
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '2rem', alignItems: 'flex-start' }}>
+      <div className="docs-layout">
         {/* Table of Contents Nav */}
-        <div style={{
-          position: 'sticky',
-          top: '72px',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-lg)',
-          padding: '0.875rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.25rem',
-        }}>
+        <nav className="docs-toc" aria-label="Documentation sections">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.375rem 0.5rem' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Sections
@@ -171,7 +158,7 @@ export const Docs: React.FC = () => {
               </button>
             );
           })}
-        </div>
+        </nav>
 
         {/* Content Body */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem', minWidth: 0 }}>

@@ -43,6 +43,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     <div className="modal-overlay" onClick={onCancel} style={{ zIndex: 110 }}>
       <div
         className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
         style={{ borderColor: variant === 'danger' ? 'var(--status-error-border)' : 'var(--border-default)' }}
       >

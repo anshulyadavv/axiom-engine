@@ -1,5 +1,6 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import SmoothButton from '../smoothui/smooth-button';
+import { cn } from '@/lib/utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -24,39 +25,53 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   ...props
 }) => {
-  const getVariantClass = () => {
-    switch (variant) {
-      case 'primary': return 'btn-primary';
-      case 'danger': return 'btn-danger';
-      case 'ghost': return 'btn-ghost';
-      case 'secondary':
-      default: return 'btn-secondary';
-    }
-  };
+  const mappedVariant =
+    variant === 'primary'
+      ? 'solid'
+      : variant === 'danger'
+        ? 'destructive'
+        : variant === 'ghost'
+          ? 'ghost'
+          : 'secondary';
 
-  const getSizeClass = () => {
-    switch (size) {
-      case 'sm': return 'btn-sm';
-      case 'lg': return 'btn-lg';
-      case 'md':
-      default: return 'btn-md';
-    }
-  };
+  const mappedColor =
+    variant === 'primary'
+      ? 'accent'
+      : variant === 'danger'
+        ? 'destructive'
+        : 'neutral';
+
+  const isIconOnly = !children && (Boolean(icon) || isLoading);
+
+  const sizeClasses = isIconOnly
+    ? size === 'sm'
+      ? 'size-8 p-0 rounded-md'
+      : size === 'lg'
+        ? 'size-11 p-0 rounded-md'
+        : 'size-9 p-0 rounded-md'
+    : size === 'sm'
+      ? 'h-8 px-3 text-[13px] rounded-md gap-1.5'
+      : size === 'lg'
+        ? 'h-11 px-5 text-[15px] rounded-md gap-2'
+        : 'h-9 px-4 text-[13.5px] rounded-md gap-2';
+
+  const secondaryBorder =
+    variant === 'secondary' ? 'border border-[var(--border-strong)]' : '';
 
   return (
-    <button
-      className={`btn ${getVariantClass()} ${getSizeClass()} ${className}`}
+    <SmoothButton
+      variant={mappedVariant}
+      color={mappedColor}
+      size={size === 'sm' ? 'xs' : size === 'lg' ? 'lg' : 'sm'}
+      loading={isLoading}
+      prefix={icon ? <span className="btn-icon">{icon}</span> : undefined}
+      suffix={iconRight ? <span className="btn-icon-right">{iconRight}</span> : undefined}
       disabled={disabled || isLoading}
+      className={cn(sizeClasses, secondaryBorder, className)}
       style={style}
-      {...props}
+      {...(props as any)}
     >
-      {isLoading ? (
-        <Loader2 size={size === 'sm' ? 12 : 14} className="animate-spin" />
-      ) : (
-        icon && <span className="btn-icon">{icon}</span>
-      )}
-      {children && <span>{children}</span>}
-      {!isLoading && iconRight && <span className="btn-icon-right">{iconRight}</span>}
-    </button>
+      {children}
+    </SmoothButton>
   );
 };

@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { ArrowRight, X } from 'lucide-react';
-import { PageHeader, Button, SearchInput, EmptyState, Badge } from '../components/ui';
+import { ArrowRight } from 'lucide-react';
+import { PageHeader, Button, SearchInput, EmptyState, Badge, LoadingState, Modal } from '../components/ui';
+import Form, { FormField, FormLabel, FormControl } from '../components/smoothui/form';
 
 export const WorkflowsList = () => {
   const queryClient = useQueryClient();
@@ -28,16 +29,6 @@ export const WorkflowsList = () => {
       setDescription('');
     }
   });
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showModal) {
-        setShowModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showModal]);
 
   const filteredWorkflows = workflows.filter((wf: any) => 
     wf.name?.toLowerCase().includes(search.toLowerCase()) || 
@@ -81,9 +72,7 @@ export const WorkflowsList = () => {
 
         <div className="table-container">
           {isLoading ? (
-            <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading workflows...
-            </div>
+            <LoadingState message="Loading workflows..." />
           ) : filteredWorkflows.length === 0 ? (
             <EmptyState
               title={search ? 'No matching workflows' : 'No workflows registered'}
@@ -142,65 +131,80 @@ export const WorkflowsList = () => {
       </div>
 
       {/* Registration Modal */}
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <span>Register New Workflow</span>
-              <button 
-                className="btn btn-sm btn-ghost" 
-                onClick={() => setShowModal(false)}
-                aria-label="Close dialog"
-                style={{ padding: '0.25rem' }}
-              >
-                <X size={16} />
-              </button>
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Register New Workflow"
+        closeDisabled={registerMutation.isPending}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowModal(false)} disabled={registerMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="register-workflow-form"
+              variant="primary"
+              disabled={!name.trim()}
+              isLoading={registerMutation.isPending}
+            >
+              Register Workflow
+            </Button>
+          </>
+        }
+      >
+        <Form
+          id="register-workflow-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim()) registerMutation.mutate();
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+        >
+          {registerMutation.isError && (
+            <div role="alert" style={{ padding: '0.625rem 0.75rem', backgroundColor: 'var(--status-error-bg)', border: '1px solid var(--status-error-border)', borderRadius: 'var(--radius-sm)', color: 'var(--status-error)', fontSize: 'var(--font-size-xs)' }}>
+              {registerMutation.error instanceof Error ? registerMutation.error.message : 'Failed to register workflow.'}
             </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label>Workflow Identifier / Name</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. process_payment" 
-                  value={name} 
-                  onChange={e => setName(e.target.value)} 
-                />
-              </div>
-              <div>
-                <label>Version Number</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  value={version} 
-                  onChange={e => setVersion(parseInt(e.target.value) || 1)} 
-                />
-              </div>
-              <div>
-                <label>Description (Optional)</label>
-                <textarea 
-                  placeholder="Description of this workflow..." 
-                  value={description} 
-                  onChange={e => setDescription(e.target.value)} 
-                  rows={3} 
-                />
-              </div>
-            </div>
-            <div className="modal-footer">
-              <Button variant="secondary" onClick={() => setShowModal(false)}>
-                Cancel
-              </Button>
-              <Button 
-                variant="primary" 
-                onClick={() => registerMutation.mutate()} 
-                disabled={!name.trim()}
-                isLoading={registerMutation.isPending}
-              >
-                Register Workflow
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          )}
+          <FormField name="wfName">
+            <FormLabel htmlFor="wf-name">Workflow Identifier / Name</FormLabel>
+            <FormControl>
+              <input
+                id="wf-name"
+                type="text"
+                placeholder="e.g. process_payment"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                autoFocus
+              />
+            </FormControl>
+          </FormField>
+          <FormField name="wfVersion">
+            <FormLabel htmlFor="wf-version">Version Number</FormLabel>
+            <FormControl>
+              <input
+                id="wf-version"
+                type="number"
+                min="1"
+                value={version}
+                onChange={e => setVersion(parseInt(e.target.value) || 1)}
+              />
+            </FormControl>
+          </FormField>
+          <FormField name="wfDescription">
+            <FormLabel htmlFor="wf-description">Description (Optional)</FormLabel>
+            <FormControl>
+              <textarea
+                id="wf-description"
+                placeholder="Description of this workflow..."
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                rows={3}
+              />
+            </FormControl>
+          </FormField>
+        </Form>
+      </Modal>
     </div>
   );
 };

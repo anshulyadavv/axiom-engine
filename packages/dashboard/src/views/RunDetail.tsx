@@ -4,7 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { api } from '../api';
 import { format } from 'date-fns';
 import { Copy, Check, ChevronRight, ArrowLeft } from 'lucide-react';
-import { Button, Badge } from '../components/ui';
+import { Button, Badge, LoadingState } from '../components/ui';
 
 export const RunDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -53,9 +53,7 @@ export const RunDetail = () => {
   if (isLoading) {
     return (
       <div className="page-container">
-        <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Loading run details...
-        </div>
+        <LoadingState message="Loading run details..." />
       </div>
     );
   }
@@ -118,14 +116,14 @@ export const RunDetail = () => {
               <span className="font-mono" style={{ fontSize: 'var(--font-size-md)', fontWeight: 600 }}>
                 {run.id}
               </span>
-              <button 
-                className="btn btn-sm btn-ghost" 
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => copyToClipboard(run.id)}
                 title="Copy Run ID"
-                style={{ padding: '2px 6px' }}
-              >
-                {copied ? <Check size={12} style={{ color: 'var(--status-success)' }} /> : <Copy size={12} />}
-              </button>
+                aria-label="Copy Run ID"
+                icon={copied ? <Check size={12} style={{ color: 'var(--status-success)' }} /> : <Copy size={12} />}
+              />
             </div>
 
             <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
@@ -182,17 +180,21 @@ export const RunDetail = () => {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-default)' }}>
-        <button 
-          className={`filter-tab ${activeTab === 'events' ? 'active' : ''}`}
-          style={{ padding: '0.5rem 1rem', borderBottom: activeTab === 'events' ? '2px solid var(--accent)' : 'none' }}
+      <div className="underline-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'events'}
+          className={`underline-tab ${activeTab === 'events' ? 'active' : ''}`}
           onClick={() => setActiveTab('events')}
         >
           Events ({run.events?.length || 0})
         </button>
-        <button 
-          className={`filter-tab ${activeTab === 'steps' ? 'active' : ''}`}
-          style={{ padding: '0.5rem 1rem', borderBottom: activeTab === 'steps' ? '2px solid var(--accent)' : 'none' }}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'steps'}
+          className={`underline-tab ${activeTab === 'steps' ? 'active' : ''}`}
           onClick={() => setActiveTab('steps')}
         >
           Steps ({run.steps?.length || 0})
@@ -269,20 +271,15 @@ export const RunDetail = () => {
 
               return (
                 <div key={stepKey} className="step-card">
-                  <div 
-                    style={{ 
-                      padding: '0.75rem 1rem', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                      userSelect: 'none'
-                    }}
+                  <button
+                    type="button"
+                    className="step-disclosure-btn"
+                    aria-expanded={isExpanded}
                     onClick={() => toggleStep(stepKey)}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
                       <ChevronRight size={14} className={`disclosure-chevron ${isExpanded ? 'expanded' : ''}`} />
-                      <span className="font-mono" style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>
+                      <span className="font-mono" style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {step.step_id}
                       </span>
                       <Badge variant={stepVariant}>
@@ -290,7 +287,7 @@ export const RunDetail = () => {
                       </Badge>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', fontSize: 'var(--font-size-xs)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', fontSize: 'var(--font-size-xs)', flexShrink: 0 }}>
                       <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
                         Attempt {step.attempt ?? 1}
                       </span>
@@ -298,7 +295,7 @@ export const RunDetail = () => {
                         {step.duration_ms != null ? `${step.duration_ms}ms` : '—'}
                       </span>
                     </div>
-                  </div>
+                  </button>
 
                   {isExpanded && (
                     <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border-default)', backgroundColor: 'var(--bg-surface-elevated)' }}>
@@ -308,7 +305,7 @@ export const RunDetail = () => {
                         </div>
                       )}
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div className="step-io-grid">
                         <div>
                           <label style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Step Input</label>
                           <pre className="font-mono" style={{ fontSize: '11px', padding: '0.5rem', backgroundColor: 'var(--bg-app)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', overflowX: 'auto', maxHeight: '160px' }}>

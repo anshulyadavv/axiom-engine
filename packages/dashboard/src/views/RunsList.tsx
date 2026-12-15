@@ -1,30 +1,71 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatDistanceToNow } from 'date-fns';
 import { ArrowRight } from 'lucide-react';
-import { PageHeader, Button, SearchInput, EmptyState, Badge, type BadgeVariant } from '../components/ui';
+import { PageHeader, Button, SearchInput, EmptyState, Badge, LoadingState, type BadgeVariant } from '../components/ui';
+import Select from '../components/smoothui/select';
+import { FluidHoverHighlight } from '../components/smoothui/fluid-hover-highlight';
+import { useFluidHover, useRegisterFluidHoverItem } from '../components/smoothui/lib/use-fluid-hover';
+
+const FilterTabButton = ({
+  tab,
+  index,
+  isActive,
+  registerItem,
+  onSelect,
+}: {
+  tab: string;
+  index: number;
+  isActive: boolean;
+  registerItem: ReturnType<typeof useFluidHover>['registerItem'];
+  onSelect: (tab: string) => void;
+}) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  useRegisterFluidHoverItem(registerItem, index, ref);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-pressed={isActive}
+      className={`filter-tab relative z-10 ${isActive ? 'active' : ''}`}
+      onClick={() => onSelect(tab)}
+    >
+      {tab.charAt(0).toUpperCase() + tab.slice(1)}
+    </button>
+  );
+};
 
 export const RunsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeStatus = searchParams.get('status') || 'all';
   const [search, setSearch] = useState('');
 
-  const { data: runsResponse, isLoading } = useQuery({ 
-    queryKey: ['runs', activeStatus], 
+  const { data: runsResponse, isLoading } = useQuery({
+    queryKey: ['runs', activeStatus],
     queryFn: () => api.getRuns(activeStatus === 'all' ? undefined : activeStatus),
     refetchInterval: 5000,
   });
 
   const runs = runsResponse?.data || [];
-  
+
   const filteredRuns = runs.filter((run: any) => {
     const term = search.toLowerCase();
     const idMatches = run.id?.toLowerCase().includes(term);
     const wfMatches = run.workflow_id?.toLowerCase().includes(term) || run.workflow_name?.toLowerCase().includes(term);
     return idMatches || wfMatches;
   });
+
+  const statusTabs = ['all', 'running', 'completed', 'failed', 'cancelled'];
+  const statusOptions = statusTabs.map((s) => ({
+    value: s,
+    label: s === 'all' ? 'All statuses' : s.charAt(0).toUpperCase() + s.slice(1),
+  }));
+
+  const filterContainerRef = useRef<HTMLDivElement>(null);
+  const fluidHover = useFluidHover(filterContainerRef, { axis: 'x' });
 
   const handleStatusChange = (status: string) => {
     if (status === 'all') {
@@ -47,7 +88,6 @@ export const RunsList = () => {
 
   return (
     <div className="page-container">
-      {/* Header */}
       <PageHeader
         title="Executions"
         description="Searchable execution log and checkpoint records."
@@ -71,16 +111,33 @@ export const RunsList = () => {
           />
         </div>
 
-        <div className="filter-tab-bar">
-          {['all', 'running', 'completed', 'failed', 'cancelled'].map((tab) => (
-            <button
-              key={tab}
-              className={`filter-tab ${activeStatus === tab ? 'active' : ''}`}
-              onClick={() => handleStatusChange(tab)}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="sm:hidden">
+            <Select
+              aria-label="Filter runs by status"
+              options={statusOptions}
+              value={activeStatus}
+              onValueChange={handleStatusChange}
+              size="sm"
+            />
+          </div>
+          <div
+            ref={filterContainerRef}
+            className="filter-tab-bar relative hidden sm:inline-flex"
+            {...fluidHover.handlers}
+          >
+            <FluidHoverHighlight className="z-0 rounded-sm bg-foreground/5" hover={fluidHover} />
+            {statusTabs.map((tab, idx) => (
+              <FilterTabButton
+                key={tab}
+                tab={tab}
+                index={idx}
+                isActive={activeStatus === tab}
+                registerItem={fluidHover.registerItem}
+                onSelect={handleStatusChange}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
@@ -97,9 +154,7 @@ export const RunsList = () => {
 
         <div className="table-container">
           {isLoading ? (
-            <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading executions...
-            </div>
+            <LoadingState message="Loading executions..." />
           ) : filteredRuns.length === 0 ? (
             <EmptyState
               title={search ? 'No matching executions' : 'No executions found'}
@@ -160,8 +215,8 @@ export const RunsList = () => {
                         {run.attempts ?? 1}
                       </td>
                       <td className="tabular-nums" style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
-                        {run.started_at || run.created_at 
-                          ? formatDistanceToNow(new Date(run.started_at || run.created_at), { addSuffix: true }) 
+                        {run.started_at || run.created_at
+                          ? formatDistanceToNow(new Date(run.started_at || run.created_at), { addSuffix: true })
                           : '—'}
                       </td>
                       <td style={{ textAlign: 'right' }}>

@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useLiveEvents } from '../hooks/useLiveEvents';
-import { PageHeader, Button } from '../components/ui';
+import { PageHeader, Button, LoadingState } from '../components/ui';
 
 export const Overview = () => {
   const navigate = useNavigate();
@@ -97,7 +97,18 @@ export const Overview = () => {
       {/* 1. Compact KPI Strip (Step 1a, Step 5a, Step 5e) */}
       <div className="kpi-strip">
         {/* Running Executions */}
-        <div className="kpi-card interactive" onClick={() => navigate('/runs?status=running')}>
+        <div
+          className="kpi-card interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/runs?status=running')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/runs?status=running');
+            }
+          }}
+        >
           <div className="kpi-header">
             <span>Running Executions</span>
           </div>
@@ -110,7 +121,18 @@ export const Overview = () => {
         </div>
 
         {/* 24h Completed */}
-        <div className="kpi-card interactive" onClick={() => navigate('/runs?status=completed')}>
+        <div
+          className="kpi-card interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/runs?status=completed')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/runs?status=completed');
+            }
+          }}
+        >
           <div className="kpi-header">
             <span>24h Completed</span>
           </div>
@@ -122,7 +144,18 @@ export const Overview = () => {
         </div>
 
         {/* 24h Failed */}
-        <div className="kpi-card interactive" onClick={() => navigate('/runs?status=failed')}>
+        <div
+          className="kpi-card interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/runs?status=failed')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/runs?status=failed');
+            }
+          }}
+        >
           <div className="kpi-header">
             <span>24h Failed</span>
           </div>
@@ -166,7 +199,18 @@ export const Overview = () => {
         </div>
 
         {/* Active Workers */}
-        <div className="kpi-card interactive" onClick={() => navigate('/workers')}>
+        <div
+          className="kpi-card interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/workers')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/workers');
+            }
+          }}
+        >
           <div className="kpi-header">
             <span>Active Workers</span>
           </div>
@@ -222,9 +266,7 @@ export const Overview = () => {
 
         <div className="table-container">
           {runsLoading ? (
-            <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: 'var(--font-size-sm)' }}>
-              Loading runs...
-            </div>
+            <LoadingState message="Loading runs..." />
           ) : runs.length === 0 ? (
             <div className="empty-state-simple">
               <span>No workflow executions recorded yet.</span>
@@ -252,17 +294,32 @@ export const Overview = () => {
                   const isCopied = copiedId === run.id;
 
                   return (
-                    <tr key={run.id} onClick={() => navigate(`/runs/${run.id}`)} style={{ cursor: 'pointer' }}>
+                    <tr
+                      key={run.id}
+                      onClick={() => navigate(`/runs/${run.id}`)}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          navigate(`/runs/${run.id}`);
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
-                        <span 
+                        <button
+                          type="button"
                           onClick={(e) => copyRunId(run.id, e)}
-                          title="Click to copy full Run ID"
+                          title="Copy full Run ID"
+                          aria-label={`Copy Run ID ${run.id}`}
                           style={{ 
                             display: 'inline-flex', 
                             alignItems: 'center', 
                             gap: '4px',
                             cursor: 'copy',
-                            color: 'var(--text-primary)'
+                            color: 'var(--text-primary)',
+                            fontFamily: 'inherit',
+                            fontSize: 'inherit',
+                            padding: 0,
                           }}
                         >
                           {run.id.slice(0, 8)}…
@@ -271,7 +328,7 @@ export const Overview = () => {
                           ) : (
                             <Copy size={11} style={{ opacity: 0.45 }} />
                           )}
-                        </span>
+                        </button>
                       </td>
                       <td style={{ fontWeight: 500 }}>
                         <Link 

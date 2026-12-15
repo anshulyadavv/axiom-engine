@@ -38,7 +38,7 @@ export const TelemetryCards: React.FC = () => {
           </div>
         ) : cacheStats?.is_connected ? (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.625rem', marginBottom: '0.875rem' }}>
+            <div className="telemetry-metrics-grid">
               <div style={{ backgroundColor: 'var(--bg-surface-elevated)', padding: '0.5rem 0.625rem', borderRadius: 'var(--radius-md)' }}>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Hit Ratio</div>
                 <div className="tabular-nums" style={{ fontSize: 'var(--font-size-md)', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -97,7 +97,7 @@ export const TelemetryCards: React.FC = () => {
           </div>
         ) : (
           <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.625rem', marginBottom: '0.875rem' }}>
+            <div className="telemetry-metrics-grid">
               <div style={{ backgroundColor: 'var(--bg-surface-elevated)', padding: '0.5rem 0.625rem', borderRadius: 'var(--radius-md)' }}>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Invocations</div>
                 <div className="tabular-nums" style={{ fontSize: 'var(--font-size-md)', fontWeight: 600, color: 'var(--text-primary)' }}>

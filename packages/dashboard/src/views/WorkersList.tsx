@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { formatDistanceToNow, format } from 'date-fns';
-import { PageHeader, Button, Badge } from '../components/ui';
+import { PageHeader, Button, Badge, LoadingState } from '../components/ui';
 
 export const WorkersList = () => {
   const { data: workers = [], isLoading, refetch, isFetching } = useQuery({ 
@@ -32,8 +32,8 @@ export const WorkersList = () => {
       />
 
       {isLoading ? (
-        <div className="card" style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Discovering active worker processes...
+        <div className="card">
+          <LoadingState message="Discovering active worker processes..." />
         </div>
       ) : workers.length === 0 ? (
         <div className="card" style={{ borderColor: 'var(--border-default)', backgroundColor: 'var(--bg-surface)' }}>

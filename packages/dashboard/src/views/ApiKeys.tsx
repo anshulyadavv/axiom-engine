@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { format } from 'date-fns';
-import { Copy, Check, X } from 'lucide-react';
-import { PageHeader, Button, Badge, EmptyState } from '../components/ui';
+import { Copy, Check } from 'lucide-react';
+import { PageHeader, Button, Badge, EmptyState, LoadingState, Modal, ConfirmDialog } from '../components/ui';
 
 export const ApiKeys = () => {
   const queryClient = useQueryClient();
   const [newKeyName, setNewKeyName] = useState('');
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [keyToRevoke, setKeyToRevoke] = useState<{ id: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const { data: keys = [], isLoading } = useQuery({ 
@@ -28,6 +29,7 @@ export const ApiKeys = () => {
   const revokeMutation = useMutation({
     mutationFn: (id: string) => api.revokeApiKey(id),
     onSuccess: () => {
+      setKeyToRevoke(null);
       queryClient.invalidateQueries({ queryKey: ['apiKeys'] });
     }
   });
@@ -53,9 +55,10 @@ export const ApiKeys = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: '240px', maxWidth: '400px' }}>
+          <div style={{ flex: 1, minWidth: '220px', maxWidth: '400px' }}>
             <input 
               type="text" 
+              aria-label="API key label"
               placeholder="Key label (e.g. CI/CD Dispatcher, Worker)" 
               value={newKeyName}
               onChange={e => setNewKeyName(e.target.value)}
@@ -78,47 +81,39 @@ export const ApiKeys = () => {
       </div>
 
       {/* One-time Secret Disclosure Modal */}
-      {createdKey && (
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ borderColor: 'var(--border-default)' }}>
-            <div className="modal-header">
-              <span style={{ fontWeight: 600 }}>API Key Generated</span>
-              <button className="btn btn-sm btn-ghost" onClick={() => setCreatedKey(null)}>
-                <X size={16} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)', marginBottom: '1rem' }}>
-                <strong>Copy this key now.</strong> For security, this key cannot be displayed again after closing this window.
-              </div>
-
-              <label>Secret API Key Token</label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <input 
-                  type="text" 
-                  readOnly 
-                  value={createdKey} 
-                  className="font-mono" 
-                  style={{ fontSize: '12px', backgroundColor: 'var(--bg-app)' }}
-                />
-                <button 
-                  className="btn btn-primary" 
-                  onClick={() => copyToClipboard(createdKey)}
-                  style={{ gap: '0.375rem' }}
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={() => setCreatedKey(null)}>
-                Done
-              </button>
-            </div>
-          </div>
+      <Modal
+        isOpen={Boolean(createdKey)}
+        onClose={() => setCreatedKey(null)}
+        title="API Key Generated"
+        footer={
+          <Button variant="secondary" onClick={() => setCreatedKey(null)}>
+            Done
+          </Button>
+        }
+      >
+        <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', fontSize: 'var(--font-size-xs)', marginBottom: '1rem' }}>
+          <strong>Copy this key now.</strong> For security, this key cannot be displayed again after closing this window.
         </div>
-      )}
+
+        <label htmlFor="created-api-key">Secret API Key Token</label>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <input
+            id="created-api-key"
+            type="text"
+            readOnly
+            value={createdKey || ''}
+            className="font-mono"
+            style={{ fontSize: '12px', backgroundColor: 'var(--bg-app)' }}
+          />
+          <Button
+            variant="primary"
+            onClick={() => createdKey && copyToClipboard(createdKey)}
+            icon={copied ? <Check size={14} /> : <Copy size={14} />}
+          >
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        </div>
+      </Modal>
 
       {/* Existing Keys Table */}
       <div className="table-wrapper">
@@ -133,9 +128,7 @@ export const ApiKeys = () => {
 
         <div className="table-container">
           {isLoading ? (
-            <div style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading credentials...
-            </div>
+            <LoadingState message="Loading credentials..." />
           ) : keys.length === 0 ? (
             <EmptyState
               title="No API keys configured"
@@ -169,8 +162,7 @@ export const ApiKeys = () => {
                       <Button 
                         variant="danger"
                         size="sm"
-                        onClick={() => revokeMutation.mutate(k.id)}
-                        isLoading={revokeMutation.isPending}
+                        onClick={() => setKeyToRevoke({ id: k.id, name: k.name })}
                       >
                         Revoke
                       </Button>
@@ -182,6 +174,21 @@ export const ApiKeys = () => {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(keyToRevoke)}
+        title="Revoke API Key"
+        message={
+          <span>
+            Are you sure you want to revoke <strong>{keyToRevoke?.name}</strong>? Any workers or clients using this token will immediately lose access.
+          </span>
+        }
+        confirmLabel="Revoke Key"
+        variant="danger"
+        isLoading={revokeMutation.isPending}
+        onConfirm={() => keyToRevoke && revokeMutation.mutate(keyToRevoke.id)}
+        onCancel={() => setKeyToRevoke(null)}
+      />
     </div>
   );
 };

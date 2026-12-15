@@ -125,8 +125,10 @@ export const DevTools = () => {
               {feedback.message}
             </span>
             {feedback.runId && (
-              <Link to={`/runs/${feedback.runId}`} className="btn btn-sm btn-secondary" style={{ gap: '0.25rem' }}>
-                Inspect run <ArrowRight size={12} className="link-arrow" />
+              <Link to={`/runs/${feedback.runId}`}>
+                <Button variant="secondary" size="sm" iconRight={<ArrowRight size={12} className="link-arrow" />}>
+                  Inspect run
+                </Button>
               </Link>
             )}
           </div>
@@ -148,10 +150,11 @@ export const DevTools = () => {
             Continuously dispatches test transactions to verify queue throughput, worker leasing, and state updates.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
+          <div className="form-grid-2col">
             <div>
-              <label>Rate (runs / sec)</label>
-              <input 
+              <label htmlFor="dev-rate">Rate (runs / sec)</label>
+              <input
+                id="dev-rate"
                 type="number" 
                 min={1} 
                 max={10} 
@@ -161,8 +164,9 @@ export const DevTools = () => {
               />
             </div>
             <div>
-              <label>Max concurrency</label>
-              <input 
+              <label htmlFor="dev-concurrency">Max concurrency</label>
+              <input
+                id="dev-concurrency"
                 type="number" 
                 min={1} 
                 max={20} 
@@ -179,21 +183,23 @@ export const DevTools = () => {
             </div>
 
             {status?.is_running ? (
-              <button 
-                className="btn btn-danger" 
+              <Button
+                variant="danger"
+                size="sm"
                 onClick={() => stopMutation.mutate()}
-                disabled={stopMutation.isPending}
+                isLoading={stopMutation.isPending}
               >
                 Stop generator
-              </button>
+              </Button>
             ) : (
-              <button 
-                className="btn btn-primary" 
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => startMutation.mutate()}
-                disabled={startMutation.isPending}
+                isLoading={startMutation.isPending}
               >
                 Start generator
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -209,60 +215,68 @@ export const DevTools = () => {
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.625rem 0.75rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
-              <div>
+            <div className="trigger-row">
+              <div style={{ flex: '1 1 200px' }}>
                 <div style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>Multi-step order fulfillment</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>3 sequential steps: Validate inventory, charge payment, dispatch tracking.</div>
               </div>
-              <button 
-                className="btn btn-sm btn-secondary"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={triggering !== null}
+                isLoading={triggering === 'multi_step'}
                 onClick={() => triggerMutation.mutate('multi_step')}
               >
                 {triggering === 'multi_step' ? 'Dispatching...' : 'Dispatch'}
-              </button>
+              </Button>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.625rem 0.75rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
-              <div>
+            <div className="trigger-row">
+              <div style={{ flex: '1 1 200px' }}>
                 <div style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>Bounded retry simulation</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Simulates application-level retry loop in user code. Engine retries/backoff are Planned (Phase 2).</div>
               </div>
-              <button 
-                className="btn btn-sm btn-secondary"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={triggering !== null}
+                isLoading={triggering === 'retry'}
                 onClick={() => triggerMutation.mutate('retry')}
               >
                 {triggering === 'retry' ? 'Dispatching...' : 'Dispatch'}
-              </button>
+              </Button>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.625rem 0.75rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
-              <div>
+            <div className="trigger-row">
+              <div style={{ flex: '1 1 200px' }}>
                 <div style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>Controlled terminal failure</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Simulates non-recoverable error. Verifies failure classification & error payload.</div>
               </div>
-              <button 
-                className="btn btn-sm btn-secondary"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={triggering !== null}
+                isLoading={triggering === 'failure'}
                 onClick={() => triggerMutation.mutate('failure')}
               >
                 {triggering === 'failure' ? 'Dispatching...' : 'Dispatch'}
-              </button>
+              </Button>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.625rem 0.75rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
-              <div>
+            <div className="trigger-row">
+              <div style={{ flex: '1 1 200px' }}>
                 <div style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>AI incident triage agent</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Runs agent loop with tool calls using deterministic local adapter.</div>
               </div>
-              <button 
-                className="btn btn-sm btn-secondary"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={triggering !== null}
+                isLoading={triggering === 'ai_agent'}
                 onClick={() => triggerMutation.mutate('ai_agent')}
               >
                 {triggering === 'ai_agent' ? 'Dispatching...' : 'Dispatch'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

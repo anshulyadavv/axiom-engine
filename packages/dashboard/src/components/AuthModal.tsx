@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
 import { api, type UserInfo } from '../api';
-import { 
-  Cross2Icon, 
-  ReloadIcon 
-} from '@radix-ui/react-icons';
+import { X } from 'lucide-react';
 import { Badge } from './ui/Badge';
+import { Button } from './ui/Button';
+import Form, { FormField, FormLabel, FormControl } from './smoothui/form';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -97,231 +95,202 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const isPending = loginMutation.isPending || bootstrapMutation.isPending || logoutMutation.isPending;
 
   const modalContent = (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          key="auth-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-        >
-          <motion.div
-            key="auth-modal"
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="modal-content"
-            style={{ maxWidth: '440px' }}
-          >
-            {/* Header */}
-            <div className="modal-header">
-              <div>
-                <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {user ? 'Account Session' : isBootstrap ? 'Bootstrap First Admin' : 'Sign in'}
+    <div
+      className="modal-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label={user ? 'Account Session' : isBootstrap ? 'Bootstrap First Admin' : 'Sign in'}
+        style={{ maxWidth: '440px' }}
+      >
+        {/* Header */}
+        <div className="modal-header">
+          <div>
+            <div style={{ fontSize: 'var(--font-size-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {user ? 'Account Session' : isBootstrap ? 'Bootstrap First Admin' : 'Sign in'}
+            </div>
+            <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', fontWeight: 400 }}>
+              {user ? 'Control plane session' : isBootstrap ? 'Create the primary admin account' : 'Authentication required'}
+            </div>
+          </div>
+          <Button 
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label="Close modal"
+            icon={<X size={16} />}
+          />
+        </div>
+
+        {/* Body */}
+        <div className="modal-body" style={{ padding: '1.25rem' }}>
+          {user ? (
+            <div>
+              <div style={{ 
+                background: 'var(--bg-surface-elevated)', 
+                border: '1px solid var(--border-default)', 
+                borderRadius: 'var(--radius-md)', 
+                padding: '1rem', 
+                marginBottom: '1.25rem' 
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-all', fontSize: 'var(--font-size-sm)' }}>
+                      {user.email}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '2px' }}>
+                      <Badge variant="neutral" withDot={false} style={{ fontSize: '10px', padding: '1px 5px' }}>
+                        {user.role}
+                      </Badge>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                        Tenant: {user.tenant_id.slice(0, 8)}...
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', fontWeight: 400 }}>
-                  {user ? 'Control plane session' : isBootstrap ? 'Create the primary admin account' : 'Authentication required'}
+
+                <div style={{ 
+                  fontSize: '11px', 
+                  color: 'var(--text-secondary)', 
+                  borderTop: '1px solid var(--border-subtle)', 
+                  paddingTop: '0.75rem',
+                  lineHeight: '1.4'
+                }}>
+                  Argon2id password hashing, HttpOnly session cookie, and CSRF token verification.
                 </div>
               </div>
-              <button 
-                className="btn btn-ghost" 
-                style={{ padding: '6px', borderRadius: '6px' }} 
-                onClick={onClose}
-                aria-label="Close modal"
+
+              <Button 
+                type="button"
+                variant="secondary"
+                size="md"
+                style={{ width: '100%', color: 'var(--status-error)' }}
+                onClick={() => logoutMutation.mutate()}
+                disabled={isPending}
+                isLoading={logoutMutation.isPending}
               >
-                <Cross2Icon width={16} height={16} />
-              </button>
+                Sign out
+              </Button>
             </div>
-
-            {/* Body */}
-            <div className="modal-body" style={{ padding: '1.5rem' }}>
-              {user ? (
-                <div>
-                  <div style={{ 
-                    background: 'var(--bg-tertiary)', 
-                    border: '1px solid var(--border-subtle)', 
-                    borderRadius: '6px', 
-                    padding: '1.25rem', 
-                    marginBottom: '1.5rem' 
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-all', fontSize: 'var(--text-sm)' }}>
-                          {user.email}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '2px' }}>
-                          <Badge variant="neutral" withDot={false} style={{ fontSize: '10px', padding: '1px 5px' }}>
-                            {user.role}
-                          </Badge>
-                          <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>
-                            Tenant: {user.tenant_id.slice(0, 8)}...
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ 
-                      fontSize: '11px', 
-                      color: 'var(--text-secondary)', 
-                      borderTop: '1px solid var(--border-subtle)', 
-                      paddingTop: '0.75rem',
-                      lineHeight: '1.4'
-                    }}>
-                      Argon2id password hashing, HttpOnly session cookie, and CSRF token verification.
-                    </div>
-                  </div>
-
-                  <button 
-                    className="btn btn-secondary"
-                    style={{ 
-                      width: '100%', 
-                      height: '36px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: '0.5rem', 
-                      color: 'var(--status-error)' 
-                    }}
-                    onClick={() => logoutMutation.mutate()}
-                    disabled={isPending}
-                  >
-                    {logoutMutation.isPending && <ReloadIcon className="animate-spin" width={14} height={14} />}
-                    <span>Sign out</span>
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {errorMsg && (
-                    <div style={{ 
-                      padding: '0.75rem 1rem', 
-                      background: 'var(--status-error-bg)', 
-                      border: '1px solid var(--status-error-border)', 
-                      borderRadius: '6px', 
-                      color: 'var(--status-error)', 
-                      fontSize: 'var(--text-xs)', 
-                      marginBottom: '1.25rem' 
-                    }}>
-                      {errorMsg}
-                    </div>
-                  )}
-
-                  {successMsg && (
-                    <div style={{ 
-                      padding: '0.75rem 1rem', 
-                      background: 'var(--status-success-bg)', 
-                      border: '1px solid var(--status-success-border)', 
-                      borderRadius: '6px', 
-                      color: 'var(--status-success)', 
-                      fontSize: 'var(--text-xs)', 
-                      marginBottom: '1.25rem' 
-                    }}>
-                      {successMsg}
-                    </div>
-                  )}
-
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    if (isBootstrap) bootstrapMutation.mutate();
-                    else loginMutation.mutate();
-                  }}>
-                    <div style={{ marginBottom: '1rem' }}>
-                      <label htmlFor="auth-email">Email Address</label>
-                      <input 
-                        id="auth-email"
-                        type="email" 
-                        value={email} 
-                        onChange={e => setEmail(e.target.value)} 
-                        required 
-                        autoFocus
-                        placeholder="admin@axiom.local"
-                      />
-                    </div>
-
-                    <div style={{ marginBottom: isBootstrap ? '1rem' : '1.25rem' }}>
-                      <label htmlFor="auth-password">Password</label>
-                      <input 
-                        id="auth-password"
-                        type="password" 
-                        value={password} 
-                        onChange={e => setPassword(e.target.value)} 
-                        required 
-                        placeholder={isBootstrap ? "At least 8 characters" : "••••••••••••"}
-                      />
-                    </div>
-
-                    {isBootstrap && (
-                      <div style={{ marginBottom: '1.25rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                          <label htmlFor="auth-secret" style={{ margin: 0 }}>Bootstrap Secret</label>
-                          <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>(Optional)</span>
-                        </div>
-                        <input 
-                          id="auth-secret"
-                          type="password" 
-                          value={bootstrapSecret} 
-                          onChange={e => setBootstrapSecret(e.target.value)} 
-                          placeholder="Leave empty if none set in environment"
-                        />
-                      </div>
-                    )}
-
-                    <button 
-                      type="submit" 
-                      className="btn btn-primary"
-                      style={{ 
-                        width: '100%', 
-                        height: '38px', 
-                        fontSize: 'var(--text-sm)', 
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.5rem'
-                      }}
-                      disabled={isPending}
-                    >
-                      {isPending ? (
-                        <>
-                          <ReloadIcon className="animate-spin" width={14} height={14} />
-                          <span>{isBootstrap ? 'Initializing...' : 'Signing In...'}</span>
-                        </>
-                      ) : (
-                        <span>{isBootstrap ? 'Initialize Administrator' : 'Sign In'}</span>
-                      )}
-                    </button>
-                  </form>
-
-                  <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>
-                    <button 
-                      type="button" 
-                      className="btn btn-ghost" 
-                      style={{ 
-                        fontSize: 'var(--text-xs)', 
-                        color: 'var(--accent)',
-                        fontWeight: 500,
-                        padding: '0.25rem 0.5rem'
-                      }}
-                      onClick={() => { 
-                        setIsBootstrap(!isBootstrap); 
-                        setErrorMsg(null); 
-                      }}
-                    >
-                      {isBootstrap ? 'Already initialized? Sign In' : 'First time? Bootstrap First Admin'}
-                    </button>
-                  </div>
+          ) : (
+            <div>
+              {errorMsg && (
+                <div role="alert" style={{ 
+                  padding: '0.75rem 1rem', 
+                  background: 'var(--status-error-bg)', 
+                  border: '1px solid var(--status-error-border)', 
+                  borderRadius: 'var(--radius-md)', 
+                  color: 'var(--status-error)', 
+                  fontSize: 'var(--font-size-xs)', 
+                  marginBottom: '1rem' 
+                }}>
+                  {errorMsg}
                 </div>
               )}
+
+              {successMsg && (
+                <div role="status" style={{ 
+                  padding: '0.75rem 1rem', 
+                  background: 'var(--status-success-bg)', 
+                  border: '1px solid var(--status-success-border)', 
+                  borderRadius: 'var(--radius-md)', 
+                  color: 'var(--status-success)', 
+                  fontSize: 'var(--font-size-xs)', 
+                  marginBottom: '1rem' 
+                }}>
+                  {successMsg}
+                </div>
+              )}
+
+              <Form onSubmit={(e) => {
+                e.preventDefault();
+                if (isBootstrap) bootstrapMutation.mutate();
+                else loginMutation.mutate();
+              }}>
+                <FormField name="email" className="mb-4">
+                  <FormLabel htmlFor="auth-email">Email Address</FormLabel>
+                  <FormControl>
+                    <input 
+                      id="auth-email"
+                      type="email" 
+                      value={email} 
+                      onChange={e => setEmail(e.target.value)} 
+                      required 
+                      autoFocus
+                      placeholder="admin@axiom.local"
+                    />
+                  </FormControl>
+                </FormField>
+
+                <FormField name="password" className={isBootstrap ? 'mb-4' : 'mb-5'}>
+                  <FormLabel htmlFor="auth-password">Password</FormLabel>
+                  <FormControl>
+                    <input 
+                      id="auth-password"
+                      type="password" 
+                      value={password} 
+                      onChange={e => setPassword(e.target.value)} 
+                      required 
+                      placeholder={isBootstrap ? "At least 8 characters" : "••••••••••••"}
+                    />
+                  </FormControl>
+                </FormField>
+
+                {isBootstrap && (
+                  <FormField name="bootstrapSecret" className="mb-5">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                      <FormLabel htmlFor="auth-secret" style={{ margin: 0 }}>Bootstrap Secret</FormLabel>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(Optional)</span>
+                    </div>
+                    <FormControl>
+                      <input 
+                        id="auth-secret"
+                        type="password" 
+                        value={bootstrapSecret} 
+                        onChange={e => setBootstrapSecret(e.target.value)} 
+                        placeholder="Leave empty if none set in environment"
+                      />
+                    </FormControl>
+                  </FormField>
+                )}
+
+                <Button 
+                  type="submit" 
+                  variant="primary"
+                  size="md"
+                  style={{ width: '100%' }}
+                  disabled={isPending}
+                  isLoading={isPending}
+                >
+                  {isBootstrap ? (isPending ? 'Initializing...' : 'Initialize Administrator') : (isPending ? 'Signing In...' : 'Sign In')}
+                </Button>
+              </Form>
+
+              <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                <Button 
+                  type="button" 
+                  variant="ghost"
+                  size="sm"
+                  style={{ color: 'var(--accent)' }}
+                  onClick={() => { 
+                    setIsBootstrap(!isBootstrap); 
+                    setErrorMsg(null); 
+                  }}
+                >
+                  {isBootstrap ? 'Already initialized? Sign In' : 'First time? Bootstrap First Admin'}
+                </Button>
+              </div>
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          )}
+        </div>
+      </div>
+    </div>
   );
 
   return createPortal(modalContent, document.body);

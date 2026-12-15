@@ -4,6 +4,8 @@ import { getApiConfig } from '../api';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { PageHeader, Card, Button, Badge } from '../components/ui';
 import { TelemetryCards } from '../components/TelemetryCards';
+import Select from '../components/smoothui/select';
+import Form, { FormField, FormLabel, FormControl, FormDescription } from '../components/smoothui/form';
 
 export const Settings = () => {
   const [apiUrl, setApiUrl] = useState('');
@@ -11,7 +13,7 @@ export const Settings = () => {
   const [showApiKey, setShowApiKey] = useState(false);
   const [initialUrl, setInitialUrl] = useState('');
   const [initialKey, setInitialKey] = useState('');
-  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
+  const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => (localStorage.getItem('theme') as any) || 'dark');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'failed'>('idle');
   const [testMessage, setTestMessage] = useState('');
@@ -96,57 +98,71 @@ export const Settings = () => {
         
         {/* Section 1: API Connection */}
         <Card title="API connection">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div>
-              <label>API endpoint base URL</label>
-              <input 
-                type="text" 
-                value={apiUrl} 
-                onChange={e => setApiUrl(e.target.value)} 
-                placeholder="http://localhost:3000/v1"
-                className="font-mono"
-              />
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Base URL for the Axiom Engine HTTP REST and SSE live event endpoints.
-              </div>
-            </div>
-
-            <div>
-              <label>Default API key token</label>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <input 
-                  type={showApiKey ? "text" : "password"} 
-                  value={apiKey} 
-                  onChange={e => setApiKey(e.target.value)} 
-                  placeholder="axm_live_••••••••"
+          <Form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSaveApi();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+          >
+            <FormField name="apiUrl">
+              <FormLabel htmlFor="settings-api-url">API endpoint base URL</FormLabel>
+              <FormControl>
+                <input
+                  id="settings-api-url"
+                  type="text"
+                  value={apiUrl}
+                  onChange={e => setApiUrl(e.target.value)}
+                  placeholder="http://localhost:3000/v1"
                   className="font-mono"
-                  style={{ paddingRight: '2.5rem' }}
                 />
+              </FormControl>
+              <FormDescription>
+                Base URL for the Axiom Engine HTTP REST and SSE live event endpoints.
+              </FormDescription>
+            </FormField>
+
+            <FormField name="apiKey">
+              <FormLabel htmlFor="settings-api-key">Default API key token</FormLabel>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+                <FormControl className="w-full flex-1">
+                  <input
+                    id="settings-api-key"
+                    type={showApiKey ? "text" : "password"}
+                    value={apiKey}
+                    onChange={e => setApiKey(e.target.value)}
+                    placeholder="axm_live_••••••••"
+                    className="font-mono"
+                    style={{ paddingRight: '2.5rem', width: '100%' }}
+                  />
+                </FormControl>
                 <button
                   type="button"
                   onClick={() => setShowApiKey(prev => !prev)}
                   title={showApiKey ? "Hide API key" : "View API key"}
                   aria-label={showApiKey ? "Hide API key" : "View API key"}
-                  className="btn btn-ghost"
                   style={{
                     position: 'absolute',
-                    right: '4px',
-                    height: '24px',
+                    right: '6px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    height: '26px',
                     width: '28px',
                     padding: 0,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    borderRadius: 'var(--radius-sm)',
                     color: 'var(--text-muted)',
                   }}
                 >
                   {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+              <FormDescription>
                 Fallback Bearer authorization header used when no interactive session token is active.
-              </div>
-            </div>
+              </FormDescription>
+            </FormField>
 
             {testStatus !== 'idle' && (
               <div style={{
@@ -187,9 +203,9 @@ export const Settings = () => {
                   </span>
                 )}
                 <Button 
+                  type="submit"
                   variant="primary" 
                   size="sm"
-                  onClick={handleSaveApi}
                   disabled={!isDirty || !apiUrl.trim()}
                   isLoading={saveStatus === 'saving'}
                 >
@@ -197,7 +213,7 @@ export const Settings = () => {
                 </Button>
               </div>
             </div>
-          </div>
+          </Form>
         </Card>
 
         {/* Section 2: Appearance */}
@@ -206,25 +222,17 @@ export const Settings = () => {
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', margin: 0 }}>
               Select your preferred visual appearance. Preferences are preserved across browser sessions.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
-              <Button 
-                variant={theme === 'dark' ? 'primary' : 'secondary'}
-                onClick={() => handleThemeChange('dark')}
-              >
-                Dark
-              </Button>
-              <Button 
-                variant={theme === 'light' ? 'primary' : 'secondary'}
-                onClick={() => handleThemeChange('light')}
-              >
-                Light
-              </Button>
-              <Button 
-                variant={theme === 'system' ? 'primary' : 'secondary'}
-                onClick={() => handleThemeChange('system')}
-              >
-                System
-              </Button>
+            <div style={{ maxWidth: '240px' }}>
+              <Select
+                aria-label="Theme preference"
+                value={theme}
+                onValueChange={(val) => handleThemeChange(val as 'system' | 'light' | 'dark')}
+                options={[
+                  { value: 'dark', label: 'Dark' },
+                  { value: 'light', label: 'Light' },
+                  { value: 'system', label: 'System' },
+                ]}
+              />
             </div>
           </div>
         </Card>
@@ -257,8 +265,10 @@ export const Settings = () => {
             </div>
           </div>
 
-          <Link to="/docs#architecture" className="btn btn-secondary btn-sm" style={{ gap: '0.25rem', flexShrink: 0 }}>
-            Read docs <ArrowRight size={12} className="link-arrow" />
+          <Link to="/docs#architecture" style={{ flexShrink: 0 }}>
+            <Button variant="secondary" size="sm" iconRight={<ArrowRight size={12} className="link-arrow" />}>
+              Read docs
+            </Button>
           </Link>
         </div>
 

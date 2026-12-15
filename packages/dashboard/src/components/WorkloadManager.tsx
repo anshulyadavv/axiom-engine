@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type WorkloadStatusResponse } from '../api';
-import { ReloadIcon } from '@radix-ui/react-icons';
+import { Loader2 } from 'lucide-react';
 import { Badge } from './ui/Badge';
 
 export const WorkloadManager = () => {
@@ -72,15 +72,15 @@ export const WorkloadManager = () => {
   });
 
   return (
-    <div className="card" style={{ marginBottom: '1.5rem', background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
+    <div className="card" style={{ marginBottom: '1.5rem', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <span style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>Dev workload generator</span>
+          <span style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)', color: 'var(--text-primary)' }}>Dev workload generator</span>
           <Badge variant={status?.is_running ? 'success' : 'neutral'}>
             {status?.is_running ? 'Running' : 'Stopped'}
           </Badge>
           {status && (
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               ({status.rate_per_sec} r/s, {status.total_runs_spawned} spawned)
             </span>
           )}
@@ -122,59 +122,59 @@ export const WorkloadManager = () => {
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 500, marginRight: '0.25rem' }}>Trigger Workflow:</span>
         
-        <button 
-          className="btn btn-secondary" 
-          style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.65rem' }}
-          disabled={triggering !== null}
-          onClick={() => triggerMutation.mutate('multi_step')}
-        >
-          {triggering === 'multi_step' && <ReloadIcon className="animate-spin" width={12} height={12} />}
-          Multi-Step
-        </button>
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: 'var(--font-size-xs)', padding: '0.35rem 0.65rem' }}
+            disabled={triggering !== null}
+            onClick={() => triggerMutation.mutate('multi_step')}
+          >
+            {triggering === 'multi_step' && <Loader2 className="animate-spin" size={12} />}
+            Multi-Step
+          </button>
 
-        <button 
-          className="btn btn-secondary" 
-          style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.65rem' }}
-          disabled={triggering !== null}
-          onClick={() => triggerMutation.mutate('retry')}
-        >
-          {triggering === 'retry' && <ReloadIcon className="animate-spin" width={12} height={12} />}
-          Bounded Retry
-        </button>
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: 'var(--font-size-xs)', padding: '0.35rem 0.65rem' }}
+            disabled={triggering !== null}
+            onClick={() => triggerMutation.mutate('retry')}
+          >
+            {triggering === 'retry' && <Loader2 className="animate-spin" size={12} />}
+            Bounded Retry
+          </button>
 
-        <button 
-          className="btn btn-secondary" 
-          style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.65rem' }}
-          disabled={triggering !== null}
-          onClick={() => triggerMutation.mutate('failure')}
-        >
-          {triggering === 'failure' && <ReloadIcon className="animate-spin" width={12} height={12} />}
-          Controlled Failure
-        </button>
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: 'var(--font-size-xs)', padding: '0.35rem 0.65rem' }}
+            disabled={triggering !== null}
+            onClick={() => triggerMutation.mutate('failure')}
+          >
+            {triggering === 'failure' && <Loader2 className="animate-spin" size={12} />}
+            Controlled Failure
+          </button>
 
-        <button 
-          className="btn btn-secondary" 
-          style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.65rem' }}
-          disabled={triggering !== null}
-          onClick={() => triggerMutation.mutate('delayed')}
-        >
-          {triggering === 'delayed' && <ReloadIcon className="animate-spin" width={12} height={12} />}
-          Delayed Step
-        </button>
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: 'var(--font-size-xs)', padding: '0.35rem 0.65rem' }}
+            disabled={triggering !== null}
+            onClick={() => triggerMutation.mutate('delayed')}
+          >
+            {triggering === 'delayed' && <Loader2 className="animate-spin" size={12} />}
+            Delayed Step
+          </button>
 
-        <button 
-          className="btn btn-secondary" 
-          style={{ fontSize: 'var(--text-xs)', padding: '0.35rem 0.65rem', borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}
-          disabled={triggering !== null}
-          onClick={() => triggerMutation.mutate('ai_agent')}
-        >
-          {triggering === 'ai_agent' && <ReloadIcon className="animate-spin" width={12} height={12} />}
-          AI Agent
-        </button>
+          <button 
+            className="btn btn-secondary" 
+            style={{ fontSize: 'var(--font-size-xs)', padding: '0.35rem 0.65rem', borderColor: 'var(--accent)', background: 'var(--accent-subtle)' }}
+            disabled={triggering !== null}
+            onClick={() => triggerMutation.mutate('ai_agent')}
+          >
+            {triggering === 'ai_agent' && <Loader2 className="animate-spin" size={12} />}
+            AI Agent
+          </button>
       </div>
 
       {feedback && (
-        <div style={{ marginTop: '0.75rem', fontSize: 'var(--text-xs)', color: feedback.startsWith('Error') || feedback.startsWith('Cleanup failed') ? 'var(--status-error)' : 'var(--status-success)', fontWeight: 500 }}>
+        <div style={{ marginTop: '0.75rem', fontSize: 'var(--font-size-xs)', color: feedback.startsWith('Error') || feedback.startsWith('Cleanup failed') ? 'var(--status-error)' : 'var(--status-success)', fontWeight: 500 }}>
           {feedback}
         </div>
       )}
