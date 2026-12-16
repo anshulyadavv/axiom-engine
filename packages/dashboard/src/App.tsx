@@ -121,7 +121,7 @@ const HeaderFaviconSearch = () => {
     : allResults;
 
   return (
-    <div className="hidden sm:block w-64">
+    <div className="hidden sm:block w-72">
       <FaviconSearch
         results={filteredResults}
         value={query}

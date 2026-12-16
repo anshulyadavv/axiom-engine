@@ -356,7 +356,7 @@ export default function FaviconSearch({
         {showPanel ? (
           <motion.div
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            className="absolute right-0 z-50 mt-1.5 w-80 max-w-[90vw] overflow-hidden rounded-md border border-border bg-card shadow-lg"
+            className="absolute right-0 z-50 mt-1.5 w-full overflow-hidden rounded-md border border-border bg-card shadow-lg"
             exit={
               shouldReduceMotion
                 ? { opacity: 0, transition: { duration: 0 } }

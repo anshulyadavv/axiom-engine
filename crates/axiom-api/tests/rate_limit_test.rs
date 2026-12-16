@@ -29,6 +29,7 @@ async fn test_rate_limit_run_creation_exceeds_limit() {
     let db = Database::connect(&db_url)
         .await
         .expect("Failed to connect to DB");
+    db.run_migrations().await.expect("Failed to run migrations");
 
     let tenant_id = TenantId(Uuid::new_v4());
 
@@ -169,6 +170,7 @@ async fn test_rate_limit_can_be_disabled_via_env_for_benchmarks() {
     let db = Database::connect(&db_url)
         .await
         .expect("Failed to connect to DB");
+    db.run_migrations().await.expect("Failed to run migrations");
 
     let tenant_id = TenantId(Uuid::new_v4());
     sqlx::query("INSERT INTO tenants (id, name, slug) VALUES ($1, $2, $3)")
