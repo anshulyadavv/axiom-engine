@@ -38,7 +38,7 @@ jobs:
         run: docker run -d --name nats -p 4222:4222 nats:2.10-alpine -js
 
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.90.0
         with:
           components: rustfmt, clippy
 
