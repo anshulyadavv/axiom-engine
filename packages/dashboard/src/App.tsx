@@ -284,7 +284,7 @@ const TopBar = ({
     return '';
   };
 
-  const applyTheme = (t: string) => {
+  const applyTheme = (t: string, notify = true) => {
     setTheme(t);
     localStorage.setItem('theme', t);
     if (t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -292,10 +292,24 @@ const TopBar = ({
     } else {
       document.documentElement.classList.remove('dark');
     }
+    if (notify) {
+      window.dispatchEvent(new CustomEvent('axiom-theme-change', { detail: t }));
+    }
   };
 
   useEffect(() => {
-    applyTheme(theme);
+    applyTheme(theme, false);
+  }, [theme]);
+
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next && next !== theme) {
+        setTheme(next);
+      }
+    };
+    window.addEventListener('axiom-theme-change', onThemeChange);
+    return () => window.removeEventListener('axiom-theme-change', onThemeChange);
   }, [theme]);
 
   const isDark =

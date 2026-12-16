@@ -331,7 +331,7 @@ export default function FaviconSearch({
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           aria-label="Search"
-          className="h-8 w-full rounded-md border border-border bg-secondary pr-14 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-8 w-full rounded-md border border-border bg-secondary pr-16 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-ring"
           onChange={(event) => handleChange(event.target.value)}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
@@ -342,8 +342,10 @@ export default function FaviconSearch({
           value={value}
         />
         {showShortcut && value.length === 0 ? (
-          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {`⌘${hotkey.toUpperCase()}`}
+          <kbd className="pointer-events-none absolute top-1/2 right-1.5 inline-flex h-5 -translate-y-1/2 items-center justify-center rounded border border-border bg-card px-1.5 font-mono text-[10px] leading-none text-muted-foreground">
+            {typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+              ? `⌘${hotkey.toUpperCase()}`
+              : `Ctrl+${hotkey.toUpperCase()}`}
           </kbd>
         ) : null}
       </div>

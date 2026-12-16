@@ -71,6 +71,17 @@ export const Settings = () => {
     setApiKey(defaultKey);
   };
 
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<'system' | 'light' | 'dark'>).detail;
+      if (next) {
+        setTheme(next);
+      }
+    };
+    window.addEventListener('axiom-theme-change', onThemeChange);
+    return () => window.removeEventListener('axiom-theme-change', onThemeChange);
+  }, []);
+
   const handleThemeChange = (newTheme: 'system' | 'light' | 'dark') => {
     setTheme(newTheme);
     localStorage.setItem('theme', newTheme);
@@ -80,6 +91,7 @@ export const Settings = () => {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    window.dispatchEvent(new CustomEvent('axiom-theme-change', { detail: newTheme }));
   };
 
   return (
